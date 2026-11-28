@@ -3,7 +3,6 @@ name: Sync Drills to Supabase
 on:
   push:
     branches:
-      - dev
       - main
     paths:
       - "drills/**"
@@ -21,7 +20,7 @@ jobs:
   sync-drills:
     name: Sync Drills to Supabase
     runs-on: ubuntu-latest
-    environment: ${{ github.ref_name == 'main' && 'production' || 'development' }}
+    environment: production
 
     permissions:
       contents: read

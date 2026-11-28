@@ -1,11 +1,19 @@
 /* global Deno */
 import { createClient } from "npm:@supabase/supabase-js@2.119.2";
 
-const ALLOWED_ORIGINS = new Set([
-  "http://localhost:8000",
-  "https://dev.goaliegen.com",
-  "https://goaliegen.com",
-]);
+const BASE_ALLOWED_ORIGINS = ["http://localhost:8000", "https://goaliegen.com"];
+
+function getAllowedOrigins(): Set<string> {
+  const allowed = new Set(BASE_ALLOWED_ORIGINS);
+  const extraOrigins = Deno.env.get("ALLOWED_ORIGINS") ?? "";
+  for (const rawOrigin of extraOrigins.split(",")) {
+    const trimmed = rawOrigin.trim();
+    if (trimmed) {
+      allowed.add(trimmed);
+    }
+  }
+  return allowed;
+}
 
 function buildCorsHeaders(origin: string | null): Record<string, string> {
   const headers: Record<string, string> = {
@@ -14,7 +22,7 @@ function buildCorsHeaders(origin: string | null): Record<string, string> {
     Vary: "Origin",
   };
 
-  if (origin && ALLOWED_ORIGINS.has(origin)) {
+  if (origin && getAllowedOrigins().has(origin)) {
     headers["Access-Control-Allow-Origin"] = origin;
   }
 

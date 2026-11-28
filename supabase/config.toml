@@ -15,7 +15,6 @@ sql_paths = ["./seed.sql"]
 site_url = "http://localhost:8000"
 additional_redirect_urls = [
   "http://localhost:8000/auth/callback",
-  "https://dev.goaliegen.com/auth/callback",
   "https://goaliegen.com/auth/callback",
 ]
 
