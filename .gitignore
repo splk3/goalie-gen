@@ -92,3 +92,11 @@ test-docs/*
 
 # playwright mcp
 .playwright-mcp/
+
+# Gatsby local env files
+.env*
+!.env.example
+
+# Supabase local state & function secrets
+supabase/.temp/
+supabase/functions/.env

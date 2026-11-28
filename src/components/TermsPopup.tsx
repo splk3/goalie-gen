@@ -1,4 +1,5 @@
 import * as React from "react";
+import { Link } from "gatsby";
 import Modal from "./Modal";
 
 export default function TermsPopup() {
@@ -47,7 +48,7 @@ export default function TermsPopup() {
             Terms of Use
           </h2>
           <p className="text-sm text-gray-600 dark:text-gray-400">
-            Effective Date: January 8, 2026
+            Effective Date: November 27, 2026
           </p>
         </div>
 
@@ -189,25 +190,66 @@ export default function TermsPopup() {
               9. Privacy Policy
             </h3>
             <p className="mb-3">Your use of the Site is also governed by our privacy practices:</p>
-            <div className="bg-gray-100 dark:bg-gray-700 p-4 rounded-lg">
-              <h4 className="font-semibold mb-2">Data Collection and Usage</h4>
-              <p className="mb-2">
-                Site usage is tracked for analytics and diagnostic purposes to help improve the
-                Site. Information such as team names and plan settings may be collected, but no
-                individual player or goalie names, contact details, or other direct personal
-                identifiers are recorded.
-              </p>
-              <p className="mb-2">We use this information solely to:</p>
-              <ul className="list-disc pl-6 space-y-1">
-                <li>Improve site functionality and user experience</li>
-                <li>Understand how users interact with our tools and resources</li>
-                <li>Identify and fix technical issues</li>
-                <li>Generate aggregate statistics about site usage</li>
-              </ul>
-              <p className="mt-2">
-                We do not sell, rent, or share your information with third parties for marketing
-                purposes.
-              </p>
+            <div className="space-y-4">
+              <div className="bg-gray-100 dark:bg-gray-700 p-4 rounded-lg">
+                <h4 className="font-semibold mb-2">Anonymous Site Analytics</h4>
+                <p className="mb-2">
+                  Site usage is tracked for analytics and diagnostic purposes to help improve the
+                  Site. Information such as team names and plan settings may be collected, but no
+                  individual player or goalie names, contact details, or other direct personal
+                  identifiers are recorded in site analytics.
+                </p>
+                <p className="mb-2">We use this anonymous information solely to:</p>
+                <ul className="list-disc pl-6 space-y-1">
+                  <li>Improve site functionality and user experience</li>
+                  <li>Understand how users interact with our tools and resources</li>
+                  <li>Identify and fix technical issues</li>
+                  <li>Generate aggregate statistics about site usage</li>
+                </ul>
+              </div>
+
+              <div className="bg-gray-100 dark:bg-gray-700 p-4 rounded-lg">
+                <h4 className="font-semibold mb-2">Optional User Accounts (Powered by Supabase)</h4>
+                <p className="mb-2">
+                  Goalie Gen offers optional user accounts powered by Supabase so you can save
+                  favorite drills, rate drills, and maintain a profile. All plan generators and
+                  drill pages remain usable without creating an account.
+                </p>
+                <ul className="list-disc pl-6 space-y-1.5">
+                  <li>
+                    <strong>Account Information:</strong> If you choose to create an account, we
+                    store your email address, optional display name, selected role(s), optional club
+                    or team name, saved favorite drills, and drill ratings.
+                  </li>
+                  <li>
+                    <strong>Minimum Age (13+):</strong> User accounts are intended for individuals
+                    who are at least 13 years old. Parents or coaches may create and manage an
+                    account on behalf of younger goalies.
+                  </li>
+                  <li>
+                    <strong>Profile Privacy &amp; Aggregate Metrics:</strong> Your profile
+                    information and saved favorites are private to your account. Aggregate drill
+                    ratings and favorite counts displayed on drill pages show no personal
+                    attribution.
+                  </li>
+                  <li>
+                    <strong>Permanent Account Deletion:</strong> You can permanently delete your
+                    account and all associated profile, favorites, and ratings data at any time from{" "}
+                    <Link
+                      to="/profile"
+                      onClick={closeTerms}
+                      className="text-usa-blue dark:text-blue-400 underline hover:no-underline"
+                    >
+                      /profile
+                    </Link>
+                    .
+                  </li>
+                </ul>
+                <p className="mt-2">
+                  We do not sell, rent, or share your information with third parties for marketing
+                  purposes.
+                </p>
+              </div>
             </div>
           </section>
 

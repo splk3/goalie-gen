@@ -4,6 +4,8 @@ const EXCLUDED_PATHS = new Set([
   "/404.html",
   "/dev-404-page",
   "/offline-plugin-app-shell-fallback",
+  "/profile",
+  "/auth/callback",
 ]);
 
 export function generateSitemap(pages: Array<{ path: string; matchPath?: string | null }>): string {

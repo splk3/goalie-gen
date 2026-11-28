@@ -10,6 +10,10 @@ describe("sitemap generation", () => {
       { path: "/404.html" },
       { path: "/dev-404-page/" },
       { path: "/offline-plugin-app-shell-fallback/" },
+      { path: "/profile/" },
+      { path: "/profile" },
+      { path: "/auth/callback/" },
+      { path: "/auth/callback" },
       { path: "/private/", matchPath: "/private/*" },
       { path: "/name&test/" },
     ]);

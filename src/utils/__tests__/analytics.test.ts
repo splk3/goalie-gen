@@ -96,6 +96,59 @@ describe("trackEvent", () => {
     });
   });
 
+  it("calls window.gtag for auth and drill engagement events", () => {
+    const mockGtag = jest.fn();
+    (window as { gtag?: unknown }).gtag = mockGtag;
+
+    trackEvent("auth_sign_up", { method: "password" });
+    trackEvent("auth_login", { method: "otp" });
+    trackEvent("favorite_drill", {
+      drill_slug: "butterfly-slides",
+      drill_name: "Butterfly Slides",
+      action: "add",
+    });
+    trackEvent("rate_drill", {
+      drill_slug: "butterfly-slides",
+      drill_name: "Butterfly Slides",
+      rating: 5,
+      action: "set",
+    });
+
+    expect(mockGtag).toHaveBeenNthCalledWith(1, "event", "auth_sign_up", { method: "password" });
+    expect(mockGtag).toHaveBeenNthCalledWith(2, "event", "auth_login", { method: "otp" });
+    expect(mockGtag).toHaveBeenNthCalledWith(3, "event", "favorite_drill", {
+      drill_slug: "butterfly-slides",
+      drill_name: "Butterfly Slides",
+      action: "add",
+    });
+    expect(mockGtag).toHaveBeenNthCalledWith(4, "event", "rate_drill", {
+      drill_slug: "butterfly-slides",
+      drill_name: "Butterfly Slides",
+      rating: 5,
+      action: "set",
+    });
+  });
+
+  it("strips disallowed email, user id, and display name PII keys from payloads", () => {
+    const mockGtag = jest.fn();
+    (window as { gtag?: unknown }).gtag = mockGtag;
+
+    trackEvent("favorite_drill", {
+      drill_slug: "butterfly-slides",
+      action: "add",
+      email: "goalie@example.com",
+      user_id: "user-123",
+      userId: "user-123",
+      display_name: "Goalie One",
+      displayName: "Goalie One",
+    } as unknown as { drill_slug: string; action: "add" });
+
+    expect(mockGtag).toHaveBeenCalledWith("event", "favorite_drill", {
+      drill_slug: "butterfly-slides",
+      action: "add",
+    });
+  });
+
   it("does not throw when window.gtag is not available", () => {
     expect(() => {
       trackEvent("generate_plan", { type: "team" });

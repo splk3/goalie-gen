@@ -1,5 +1,6 @@
 import * as React from "react";
 import { Link } from "gatsby";
+import { useAuth } from "../context/AuthContext";
 
 const FOCUSABLE_SELECTOR =
   "a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
@@ -32,12 +33,14 @@ const NAV_LINKS: (NavLink | null)[] = [
 ];
 
 export default function HamburgerMenu() {
+  const { isConfigured, user, profile, isAuthenticated, openAuthModal, signOut } = useAuth();
   const [isOpen, setIsOpen] = React.useState(false);
   const buttonRef = React.useRef<HTMLButtonElement>(null);
   const drawerRef = React.useRef<HTMLDivElement>(null);
   const wasOpenRef = React.useRef(false);
 
   const close = React.useCallback(() => setIsOpen(false), []);
+  const accountLabel = profile?.display_name?.trim() || user?.email || "Signed in";
 
   React.useEffect(() => {
     if (!isOpen) return;
@@ -158,6 +161,61 @@ export default function HamburgerMenu() {
             </div>
 
             <nav aria-label="Site navigation" className="flex-1 overflow-y-auto py-3">
+              {isConfigured && (
+                <>
+                  {!isAuthenticated ? (
+                    <div className="px-6 py-2">
+                      <p className="text-sm text-white/85">Browsing as Guest</p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          close();
+                          openAuthModal({ mode: "sign_in" });
+                        }}
+                        className="mt-2 w-full rounded-md bg-white/15 px-3 py-2 text-left text-sm font-semibold text-white hover:bg-white/25 transition-colors focus:outline-none focus:ring-2 focus:ring-white"
+                      >
+                        Sign In / Create Account
+                      </button>
+                    </div>
+                  ) : (
+                    <div>
+                      <div className="px-6 py-2">
+                        <p className="text-xs font-semibold uppercase tracking-wider text-white/75">
+                          Account
+                        </p>
+                        <p className="mt-0.5 truncate text-sm font-semibold text-white">
+                          {accountLabel}
+                        </p>
+                      </div>
+                      <Link
+                        to="/profile"
+                        onClick={close}
+                        className="block px-6 py-2.5 text-base font-medium hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white"
+                      >
+                        My Profile
+                      </Link>
+                      <Link
+                        to="/goalie-drills?favorites=1"
+                        onClick={close}
+                        className="block px-6 py-2.5 text-base font-medium hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white"
+                      >
+                        Favorite Drills
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          close();
+                          void signOut();
+                        }}
+                        className="block w-full px-6 py-2.5 text-left text-base font-medium text-white hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 focus:ring-inset focus:ring-white"
+                      >
+                        Sign Out
+                      </button>
+                    </div>
+                  )}
+                  <hr className="border-white/20 mx-4 my-2" />
+                </>
+              )}
               {NAV_LINKS.map((link, i) =>
                 link === null ? (
                   <hr key={`divider-${i}`} className="border-white/20 mx-4 my-2" />

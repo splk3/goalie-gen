@@ -4,8 +4,9 @@
  * See: https://www.gatsbyjs.com/docs/reference/config-files/gatsby-ssr/
  */
 
-import React from "react";
+import * as React from "react";
 import type { GatsbySSR } from "gatsby";
+import AppProviders from "./src/components/AppProviders";
 
 /**
  * Add Google Analytics to every page
@@ -47,4 +48,11 @@ export const onRenderBody: GatsbySSR["onRenderBody"] = ({
       }}
     />,
   ]);
+};
+
+/**
+ * Wraps the Gatsby root element with shared application context providers during SSR.
+ */
+export const wrapRootElement: GatsbySSR["wrapRootElement"] = ({ element }) => {
+  return <AppProviders>{element}</AppProviders>;
 };

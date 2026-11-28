@@ -1,6 +1,12 @@
 import * as React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import GoalieDrills from "../goalie-drills";
+import { AuthContext, type AuthContextValue } from "../../context/AuthContext";
+import {
+  DrillEngagementContext,
+  type DrillEngagementContextValue,
+} from "../../context/DrillEngagementContext";
+import type { DrillEngagementStats } from "../../types/supabase";
 
 jest.mock("../../components/PageLayout", () => {
   return function MockPageLayout({ children }: { children: React.ReactNode }) {
@@ -398,6 +404,337 @@ describe("GoalieDrills page", () => {
 
     await waitFor(() => {
       expect(screen.getByRole("button", { name: /Skill Level/i })).toHaveTextContent("(2)");
+    });
+  });
+
+  describe("community engagement, sorting, and favorites integration", () => {
+    const createAuthValue = (overrides: Partial<AuthContextValue> = {}): AuthContextValue => ({
+      isConfigured: true,
+      isLoading: false,
+      user: null,
+      session: null,
+      profile: null,
+      isAuthenticated: false,
+      authModalOpen: false,
+      authModalMode: "sign_in",
+      authModalReason: null,
+      openAuthModal: jest.fn(),
+      closeAuthModal: jest.fn(),
+      setAuthModalMode: jest.fn(),
+      refreshProfile: jest.fn().mockResolvedValue(null),
+      updateProfile: jest.fn().mockResolvedValue({ error: null, profile: null }),
+      updatePassword: jest.fn().mockResolvedValue({ error: null }),
+      signOut: jest.fn().mockResolvedValue({ error: null }),
+      deleteAccount: jest.fn().mockResolvedValue({ error: null }),
+      ...overrides,
+    });
+
+    const createEngagementValue = (
+      statsBySlug: Record<string, DrillEngagementStats>,
+      overrides: Partial<DrillEngagementContextValue> = {}
+    ): DrillEngagementContextValue => ({
+      statsBySlug,
+      favoriteSlugs: new Set<string>(),
+      userRatingsBySlug: {},
+      isLoadingStats: false,
+      isLoadingUserEngagement: false,
+      errorMessage: null,
+      getStats: (slug) =>
+        statsBySlug[slug] ?? {
+          slug,
+          favorite_count: 0,
+          rating_count: 0,
+          average_rating: null,
+        },
+      isFavorited: (slug) => (overrides.favoriteSlugs ?? new Set<string>()).has(slug),
+      getUserRating: () => null,
+      isPending: () => false,
+      toggleFavorite: jest.fn().mockResolvedValue(undefined),
+      setRating: jest.fn().mockResolvedValue(undefined),
+      clearRating: jest.fn().mockResolvedValue(undefined),
+      refreshEngagement: jest.fn().mockResolvedValue(undefined),
+      ...overrides,
+    });
+
+    beforeEach(() => {
+      window.history.replaceState(null, "", "/goalie-drills");
+    });
+
+    it("hides engagement controls and community sort options when Supabase is not configured", () => {
+      render(<GoalieDrills data={data} />);
+
+      expect(screen.queryByRole("checkbox", { name: "Favorites Only" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("option", { name: "Highest Rated" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("option", { name: "Most Favorited" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /favorite/i })).not.toBeInTheDocument();
+    });
+
+    it("renders compact star ratings and favorite toggle outside card links when configured", () => {
+      const toggleFavorite = jest.fn().mockResolvedValue(undefined);
+      const authValue = createAuthValue({
+        isAuthenticated: true,
+        user: { id: "user-1", email: "goalie@example.com" } as AuthContextValue["user"],
+      });
+      const engagementValue = createEngagementValue(
+        {
+          "team-drill": {
+            slug: "team-drill",
+            favorite_count: 14,
+            rating_count: 12,
+            average_rating: 4.6,
+          },
+          "goalie-drill": {
+            slug: "goalie-drill",
+            favorite_count: 2,
+            rating_count: 0,
+            average_rating: null,
+          },
+        },
+        {
+          favoriteSlugs: new Set(["team-drill"]),
+          toggleFavorite,
+        }
+      );
+
+      render(
+        <AuthContext.Provider value={authValue}>
+          <DrillEngagementContext.Provider value={engagementValue}>
+            <GoalieDrills data={data} />
+          </DrillEngagementContext.Provider>
+        </AuthContext.Provider>
+      );
+
+      const teamCardLink = screen.getByRole("link", { name: "Team Drill" });
+      const teamArticle = teamCardLink.closest("article");
+      expect(teamArticle).not.toBeNull();
+      expect(within(teamCardLink).queryByText("4.6")).not.toBeInTheDocument();
+
+      expect(within(teamArticle as HTMLElement).getByText("4.6")).toBeInTheDocument();
+      expect(within(teamArticle as HTMLElement).getByText("(12)")).toBeInTheDocument();
+
+      const favoriteButton = within(teamArticle as HTMLElement).getByRole("button", {
+        name: "Remove Team Drill from favorites (14 favorites)",
+      });
+      expect(favoriteButton).toHaveTextContent("14");
+
+      fireEvent.click(favoriteButton);
+      expect(toggleFavorite).toHaveBeenCalledWith("team-drill", "Team Drill");
+    });
+
+    it("sorts drills by Highest Rated and Most Favorited using community stats", async () => {
+      const sortData = {
+        allDrill: {
+          nodes: [
+            createDrill(1, {
+              slug: "unrated-newer",
+              name: "Unrated Newer",
+              drill_updated_date: "2026-02-10",
+            }),
+            createDrill(2, {
+              slug: "mid-rated-few",
+              name: "Mid Rated Few",
+              drill_updated_date: "2026-01-10",
+            }),
+            createDrill(3, {
+              slug: "top-rated",
+              name: "Top Rated",
+              drill_updated_date: "2026-01-05",
+            }),
+            createDrill(4, {
+              slug: "mid-rated-many",
+              name: "Mid Rated Many",
+              drill_updated_date: "2026-01-01",
+            }),
+            createDrill(5, {
+              slug: "unrated-older",
+              name: "Unrated Older",
+              drill_updated_date: "2026-01-02",
+            }),
+          ],
+        },
+      };
+
+      const authValue = createAuthValue();
+      const engagementValue = createEngagementValue({
+        "unrated-newer": {
+          slug: "unrated-newer",
+          favorite_count: 5,
+          rating_count: 0,
+          average_rating: null,
+        },
+        "mid-rated-few": {
+          slug: "mid-rated-few",
+          favorite_count: 5,
+          rating_count: 2,
+          average_rating: 4.5,
+        },
+        "top-rated": {
+          slug: "top-rated",
+          favorite_count: 3,
+          rating_count: 4,
+          average_rating: 4.9,
+        },
+        "mid-rated-many": {
+          slug: "mid-rated-many",
+          favorite_count: 20,
+          rating_count: 10,
+          average_rating: 4.5,
+        },
+        "unrated-older": {
+          slug: "unrated-older",
+          favorite_count: 1,
+          rating_count: 0,
+          average_rating: null,
+        },
+      });
+
+      render(
+        <AuthContext.Provider value={authValue}>
+          <DrillEngagementContext.Provider value={engagementValue}>
+            <GoalieDrills data={sortData} />
+          </DrillEngagementContext.Provider>
+        </AuthContext.Provider>
+      );
+
+      const sortSelect = screen.getByLabelText("Sort by:");
+      fireEvent.change(sortSelect, { target: { value: "highest_rated" } });
+
+      await waitFor(() => {
+        expect(window.location.search).toContain("sort=highest_rated");
+      });
+
+      const getCardHeadings = () =>
+        screen
+          .getAllByRole("article")
+          .map((article) => within(article).getByRole("link").getAttribute("aria-label"));
+
+      expect(getCardHeadings()).toEqual([
+        "Top Rated",
+        "Mid Rated Many",
+        "Mid Rated Few",
+        "Unrated Newer",
+        "Unrated Older",
+      ]);
+
+      fireEvent.change(sortSelect, { target: { value: "most_favorited" } });
+
+      await waitFor(() => {
+        expect(window.location.search).toContain("sort=most_favorited");
+      });
+
+      expect(getCardHeadings()).toEqual([
+        "Mid Rated Many",
+        "Mid Rated Few",
+        "Unrated Newer",
+        "Top Rated",
+        "Unrated Older",
+      ]);
+    });
+
+    it("filters by Favorites Only when signed in, syncs URL, and resets cleanly", async () => {
+      const authValue = createAuthValue({
+        isAuthenticated: true,
+        user: { id: "user-1", email: "goalie@example.com" } as AuthContextValue["user"],
+      });
+      const engagementValue = createEngagementValue(
+        {},
+        {
+          favoriteSlugs: new Set(["goalie-drill"]),
+        }
+      );
+
+      render(
+        <AuthContext.Provider value={authValue}>
+          <DrillEngagementContext.Provider value={engagementValue}>
+            <GoalieDrills data={data} />
+          </DrillEngagementContext.Provider>
+        </AuthContext.Provider>
+      );
+
+      const favoritesCheckbox = screen.getByRole("checkbox", { name: "Favorites Only" });
+      fireEvent.click(favoritesCheckbox);
+
+      await waitFor(() => {
+        expect(favoritesCheckbox).toBeChecked();
+        expect(screen.getByText("Showing 1 drill")).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Goalie Drill" })).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Team Drill" })).not.toBeInTheDocument();
+        expect(screen.getByText("Favorites: Saved Drills")).toBeInTheDocument();
+        expect(window.location.search).toContain("favorites=1");
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Remove favorites filter" }));
+
+      await waitFor(() => {
+        expect(favoritesCheckbox).not.toBeChecked();
+        expect(screen.getByText("Showing 2 drills")).toBeInTheDocument();
+        expect(window.location.search).not.toContain("favorites=");
+      });
+
+      fireEvent.click(favoritesCheckbox);
+      await waitFor(() => {
+        expect(favoritesCheckbox).toBeChecked();
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Reset Filters" }));
+
+      await waitFor(() => {
+        expect(favoritesCheckbox).not.toBeChecked();
+        expect(screen.getByText("Showing 2 drills")).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Team Drill" })).toBeInTheDocument();
+        expect(screen.queryByText("Favorites: Saved Drills")).not.toBeInTheDocument();
+        expect(window.location.search).not.toContain("favorites=");
+      });
+    });
+
+    it("prompts anonymous users on Favorites Only click or ?favorites=1 load", async () => {
+      const openAuthModal = jest.fn();
+      const authValue = createAuthValue({ openAuthModal });
+      const engagementValue = createEngagementValue({});
+
+      const { rerender } = render(
+        <AuthContext.Provider value={authValue}>
+          <DrillEngagementContext.Provider value={engagementValue}>
+            <GoalieDrills data={data} location={{ search: "" }} />
+          </DrillEngagementContext.Provider>
+        </AuthContext.Provider>
+      );
+
+      const favoritesCheckbox = screen.getByRole("checkbox", { name: "Favorites Only" });
+      fireEvent.click(favoritesCheckbox);
+
+      expect(openAuthModal).toHaveBeenCalledWith({
+        mode: "sign_in",
+        reason: "Sign in to filter your favorite drills",
+        returnTo: "/goalie-drills?favorites=1",
+      });
+      expect(favoritesCheckbox).not.toBeChecked();
+      expect(screen.getByText("Showing 2 drills")).toBeInTheDocument();
+
+      rerender(
+        <AuthContext.Provider value={authValue}>
+          <DrillEngagementContext.Provider value={engagementValue}>
+            <GoalieDrills data={data} location={{ search: "?favorites=1" }} />
+          </DrillEngagementContext.Provider>
+        </AuthContext.Provider>
+      );
+
+      await waitFor(() => {
+        expect(screen.getByText("Showing 0 drills")).toBeInTheDocument();
+        expect(screen.getByText("Sign in to view your favorite drills")).toBeInTheDocument();
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Sign In" }));
+      expect(openAuthModal).toHaveBeenCalledWith({
+        mode: "sign_in",
+        returnTo: "/goalie-drills?favorites=1",
+      });
+
+      fireEvent.click(screen.getByRole("button", { name: "Show All Drills" }));
+      await waitFor(() => {
+        expect(screen.getByText("Showing 2 drills")).toBeInTheDocument();
+        expect(screen.queryByText("Sign in to view your favorite drills")).not.toBeInTheDocument();
+      });
     });
   });
 });

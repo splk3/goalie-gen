@@ -19,7 +19,11 @@ type EventType =
   | "view_drill"
   | "share_drill"
   | "download_material"
-  | "external_link_click";
+  | "external_link_click"
+  | "auth_sign_up"
+  | "auth_login"
+  | "favorite_drill"
+  | "rate_drill";
 
 // Specific interfaces for each event type's parameters
 interface GeneratePlanParams {
@@ -83,6 +87,27 @@ interface ExternalLinkClickParams {
   url: string;
 }
 
+interface AuthEventParams {
+  method?: string;
+  source_page?: string;
+}
+
+interface FavoriteDrillParams {
+  drill_slug: string;
+  drill_name?: string;
+  action?: "add" | "remove";
+  favorited?: boolean;
+  source_page?: string;
+}
+
+interface RateDrillParams {
+  drill_slug: string;
+  drill_name?: string;
+  rating?: number;
+  action?: "set" | "clear";
+  source_page?: string;
+}
+
 type AnalyticsParams =
   | GeneratePlanParams
   | GenerateJournalParams
@@ -92,9 +117,22 @@ type AnalyticsParams =
   | ViewDrillParams
   | ShareDrillParams
   | DownloadMaterialParams
-  | ExternalLinkClickParams;
+  | ExternalLinkClickParams
+  | AuthEventParams
+  | FavoriteDrillParams
+  | RateDrillParams;
 
-const DISALLOWED_PARAM_KEYS = new Set(["goalie_name", "goalieName", "player_name", "playerName"]);
+const DISALLOWED_PARAM_KEYS = new Set([
+  "goalie_name",
+  "goalieName",
+  "player_name",
+  "playerName",
+  "email",
+  "user_id",
+  "userId",
+  "display_name",
+  "displayName",
+]);
 
 const sanitizeAnalyticsParams = (params?: AnalyticsParams): AnalyticsParams | undefined => {
   if (!params) {
@@ -145,6 +183,10 @@ export function trackEvent(action: "view_drill", params: ViewDrillParams): void;
 export function trackEvent(action: "share_drill", params: ShareDrillParams): void;
 export function trackEvent(action: "download_material", params: DownloadMaterialParams): void;
 export function trackEvent(action: "external_link_click", params: ExternalLinkClickParams): void;
+export function trackEvent(action: "auth_sign_up", params?: AuthEventParams): void;
+export function trackEvent(action: "auth_login", params?: AuthEventParams): void;
+export function trackEvent(action: "favorite_drill", params: FavoriteDrillParams): void;
+export function trackEvent(action: "rate_drill", params: RateDrillParams): void;
 export function trackEvent(action: EventType, params?: AnalyticsParams): void {
   const sanitizedParams = sanitizeAnalyticsParams(params);
 

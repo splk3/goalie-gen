@@ -6,6 +6,11 @@ import { getEmbedUrl } from "../../utils/videoUtils";
 import { trackEvent } from "../../utils/analytics";
 import { cleanupPdfPrint, shouldUseInPagePdfPrint } from "../../utils/printSupport";
 import { printPdfBlob } from "../../utils/printPdfBlob";
+import { AuthContext, type AuthContextValue } from "../../context/AuthContext";
+import {
+  DrillEngagementContext,
+  type DrillEngagementContextValue,
+} from "../../context/DrillEngagementContext";
 
 jest.mock("../../utils/generateDrillPdf", () => ({
   generateDrillPdf: jest.fn(),
@@ -514,5 +519,118 @@ describe("DrillTemplate", () => {
     jest.mocked(cleanupPdfPrint).mockClear();
     unmount();
     expect(cleanupPdfPrint).toHaveBeenCalledTimes(1);
+  });
+
+  it("omits engagement controls and user status control when Supabase is not configured", () => {
+    render(<DrillTemplate pageContext={basePageContext} />);
+
+    expect(screen.queryByRole("group", { name: "Rate drill" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /favorite/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Guest user/i })).not.toBeInTheDocument();
+  });
+
+  it("renders DrillStarRating, DrillFavoriteButton, and UserStatusControl inside print:hidden wrappers when configured", () => {
+    const toggleFavorite = jest.fn().mockResolvedValue(undefined);
+    const setRating = jest.fn().mockResolvedValue(undefined);
+
+    const authValue: AuthContextValue = {
+      isConfigured: true,
+      isLoading: false,
+      user: { id: "user-1", email: "goalie@example.com" } as AuthContextValue["user"],
+      session: null,
+      profile: {
+        id: "user-1",
+        display_name: "Alex Netminder",
+        roles: ["goalie"],
+        club_name: null,
+        team_name: null,
+        accepted_terms_at: "2026-01-01T00:00:00Z",
+        created_at: "2026-01-01T00:00:00Z",
+        updated_at: "2026-01-01T00:00:00Z",
+      },
+      isAuthenticated: true,
+      authModalOpen: false,
+      authModalMode: "sign_in",
+      authModalReason: null,
+      openAuthModal: jest.fn(),
+      closeAuthModal: jest.fn(),
+      setAuthModalMode: jest.fn(),
+      refreshProfile: jest.fn().mockResolvedValue(null),
+      updateProfile: jest.fn().mockResolvedValue({ error: null, profile: null }),
+      updatePassword: jest.fn().mockResolvedValue({ error: null }),
+      signOut: jest.fn().mockResolvedValue({ error: null }),
+      deleteAccount: jest.fn().mockResolvedValue({ error: null }),
+    };
+
+    const engagementValue: DrillEngagementContextValue = {
+      statsBySlug: {
+        "test-drill": {
+          slug: "test-drill",
+          favorite_count: 5,
+          rating_count: 8,
+          average_rating: 4.7,
+        },
+      },
+      favoriteSlugs: new Set(["test-drill"]),
+      userRatingsBySlug: { "test-drill": 4 },
+      isLoadingStats: false,
+      isLoadingUserEngagement: false,
+      errorMessage: null,
+      getStats: (slug) =>
+        engagementValue.statsBySlug[slug] ?? {
+          slug,
+          favorite_count: 0,
+          rating_count: 0,
+          average_rating: null,
+        },
+      isFavorited: (slug) => engagementValue.favoriteSlugs.has(slug),
+      getUserRating: (slug) => engagementValue.userRatingsBySlug[slug] ?? null,
+      isPending: () => false,
+      toggleFavorite,
+      setRating,
+      clearRating: jest.fn().mockResolvedValue(undefined),
+      refreshEngagement: jest.fn().mockResolvedValue(undefined),
+    };
+
+    render(
+      <AuthContext.Provider value={authValue}>
+        <DrillEngagementContext.Provider value={engagementValue}>
+          <DrillTemplate pageContext={basePageContext} />
+        </DrillEngagementContext.Provider>
+      </AuthContext.Provider>
+    );
+
+    const accountButton = screen.getByRole("button", { name: "Account menu for Alex Netminder" });
+    expect(accountButton.closest("header")).toHaveClass("print:hidden");
+
+    const ratingGroup = screen.getByRole("group", { name: "Rate drill" });
+    const favoriteButton = screen.getByRole("button", {
+      name: "Remove Test Drill from favorites (5 favorites)",
+    });
+
+    const engagementRow = favoriteButton.parentElement;
+    expect(engagementRow).not.toBeNull();
+    expect(engagementRow).toHaveClass("print:hidden");
+    expect(engagementRow).toContainElement(ratingGroup);
+
+    const heading = screen.getByRole("heading", { name: "Test Drill", level: 1 });
+    const lastUpdated = screen.getByText("Last Updated:");
+    expect(
+      heading.compareDocumentPosition(engagementRow as Node) & Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+    expect(
+      (engagementRow as Node).compareDocumentPosition(lastUpdated) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    expect(screen.getByText("4.7")).toBeInTheDocument();
+    expect(screen.getByText("(8 ratings)")).toBeInTheDocument();
+    expect(screen.getByText("Your rating: 4/5")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Rate 5 stars" }));
+    expect(setRating).toHaveBeenCalledWith("test-drill", 5, "Test Drill");
+
+    fireEvent.click(favoriteButton);
+    expect(toggleFavorite).toHaveBeenCalledWith("test-drill", "Test Drill");
   });
 });

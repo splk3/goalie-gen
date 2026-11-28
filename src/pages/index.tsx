@@ -3,6 +3,7 @@ import { useStaticQuery, graphql, withPrefix } from "gatsby";
 import Seo from "../components/SEO";
 import Logo from "../components/Logo";
 import DarkModeToggle from "../components/DarkModeToggle";
+import UserStatusControl from "../components/UserStatusControl";
 import HamburgerMenu from "../components/HamburgerMenu";
 import GenerateClubPlanButton from "../components/GenerateClubPlanButton";
 import GenerateTeamPlanButton from "../components/GenerateTeamPlanButton";
@@ -56,7 +57,10 @@ export default function Home() {
               <HamburgerMenu />
               <Logo variant="full" format="png" className="w-24 md:w-32 lg:w-48" />
             </div>
-            <DarkModeToggle />
+            <div className="flex items-center gap-2 sm:gap-3">
+              <UserStatusControl />
+              <DarkModeToggle />
+            </div>
           </div>
         </div>
       </header>

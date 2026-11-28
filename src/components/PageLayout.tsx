@@ -2,6 +2,7 @@ import * as React from "react";
 import { Link } from "gatsby";
 import Logo from "./Logo";
 import DarkModeToggle from "./DarkModeToggle";
+import UserStatusControl from "./UserStatusControl";
 import HamburgerMenu from "./HamburgerMenu";
 import UsaHockeyGoldBanner from "./UsaHockeyGoldBanner";
 
@@ -21,7 +22,10 @@ export default function PageLayout({ children }: PageLayoutProps) {
                 <Logo variant="full" format="png" className="w-24 md:w-32 lg:w-48" />
               </Link>
             </div>
-            <DarkModeToggle />
+            <div className="flex items-center gap-2 sm:gap-3">
+              <UserStatusControl />
+              <DarkModeToggle />
+            </div>
           </div>
         </div>
       </header>

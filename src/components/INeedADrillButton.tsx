@@ -3,6 +3,8 @@ import { useStaticQuery, graphql, navigate } from "gatsby";
 import Logo from "./Logo";
 import Modal from "./Modal";
 import { trackEvent } from "../utils/analytics";
+import { useAuth } from "../context/AuthContext";
+import { useDrillEngagement } from "../context/DrillEngagementContext";
 import {
   DEFAULT_FILTER_STATE,
   SPACE_AVAILABLE_VALUES,
@@ -62,11 +64,22 @@ export default function INeedADrillButton({ className }: INeedADrillButtonProps 
   `);
 
   const drills: DrillNode[] = data.allDrill.nodes;
+  const { isConfigured, isAuthenticated, user } = useAuth();
+  const { favoriteSlugs } = useDrillEngagement();
 
   const [showModal, setShowModal] = React.useState<boolean>(false);
   const [openDropdown, setOpenDropdown] = React.useState<string | null>(null);
+  const [favoritesOnly, setFavoritesOnly] = React.useState<boolean>(false);
   const dropdownRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
+  const prevUserRef = React.useRef(user);
+
+  React.useEffect(() => {
+    if (!isAuthenticated || (prevUserRef.current && !user)) {
+      setFavoritesOnly(false);
+    }
+    prevUserRef.current = user;
+  }, [user, isAuthenticated]);
 
   // Use the shared drill filtering hook
   const {
@@ -88,6 +101,14 @@ export default function INeedADrillButton({ className }: INeedADrillButtonProps 
     ({ category, value }) => category !== "equipment" || value !== "none"
   );
 
+  const availableDrills = React.useMemo(
+    () =>
+      favoritesOnly && isAuthenticated
+        ? filteredDrills.filter((drill) => favoriteSlugs.has(drill.slug))
+        : filteredDrills,
+    [favoritesOnly, filteredDrills, favoriteSlugs, isAuthenticated]
+  );
+
   // Close dropdown when clicking outside
   React.useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -106,14 +127,14 @@ export default function INeedADrillButton({ className }: INeedADrillButtonProps 
   }, [openDropdown]);
 
   const getDrill = () => {
-    if (filteredDrills.length === 0) {
+    if (availableDrills.length === 0) {
       alert("No drills match the selected filters. Please adjust your filters and try again.");
       return;
     }
 
-    // Select a random drill from filtered drills
-    const randomIndex = Math.floor(Math.random() * filteredDrills.length);
-    const selectedDrill = filteredDrills[randomIndex];
+    // Select a random drill from available drills
+    const randomIndex = Math.floor(Math.random() * availableDrills.length);
+    const selectedDrill = availableDrills[randomIndex];
 
     // Extract filter values for analytics
     const ageGroup = selectedFilters.age_level?.[0] || "";
@@ -132,17 +153,22 @@ export default function INeedADrillButton({ className }: INeedADrillButtonProps 
     navigate(`/drills/${selectedDrill.slug}`);
   };
 
-  const handleCancel = React.useCallback(() => {
+  const handleResetFilters = React.useCallback(() => {
+    resetFilters();
+    setFavoritesOnly(false);
+  }, [resetFilters]);
+
+  const handleClose = React.useCallback(() => {
     setShowModal(false);
     setOpenDropdown(null);
-    resetFilters();
-  }, [resetFilters]);
+    handleResetFilters();
+  }, [handleResetFilters]);
 
   // Close modal when Escape key is pressed
   React.useEffect(() => {
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape" && showModal) {
-        handleCancel();
+        handleClose();
       }
     };
 
@@ -150,7 +176,7 @@ export default function INeedADrillButton({ className }: INeedADrillButtonProps 
       document.addEventListener("keydown", handleEscape);
       return () => document.removeEventListener("keydown", handleEscape);
     }
-  }, [showModal, handleCancel]);
+  }, [showModal, handleClose]);
 
   return (
     <>
@@ -311,6 +337,44 @@ export default function INeedADrillButton({ className }: INeedADrillButtonProps 
             </div>
           </div>
 
+          {isConfigured && isAuthenticated && (
+            <div className="mb-6 flex flex-wrap items-center gap-3">
+              <label
+                htmlFor="modal-favorites-only"
+                className={`inline-flex items-center gap-3 rounded-lg border px-4 py-2.5 text-sm font-semibold transition-colors ${
+                  favoriteSlugs.size === 0
+                    ? "cursor-not-allowed border-gray-200 bg-gray-100 text-gray-400 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-500"
+                    : "cursor-pointer border-gray-300 bg-gray-100 text-gray-900 hover:bg-gray-200 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-100 dark:hover:bg-gray-600"
+                }`}
+              >
+                <input
+                  id="modal-favorites-only"
+                  type="checkbox"
+                  checked={favoritesOnly}
+                  disabled={favoriteSlugs.size === 0}
+                  aria-describedby={
+                    favoriteSlugs.size === 0 ? "modal-favorites-only-hint" : undefined
+                  }
+                  onChange={(event) => setFavoritesOnly(event.target.checked)}
+                  className="h-4 w-4 rounded border-gray-300 text-usa-red focus:ring-usa-blue disabled:cursor-not-allowed dark:border-gray-500"
+                />
+                <span>My Favorites only</span>
+              </label>
+              {favoriteSlugs.size === 0 ? (
+                <span
+                  id="modal-favorites-only-hint"
+                  className="text-xs text-gray-500 dark:text-gray-400"
+                >
+                  Save favorite drills first
+                </span>
+              ) : (
+                <span className="text-xs text-gray-600 dark:text-gray-300">
+                  ({favoriteSlugs.size} saved)
+                </span>
+              )}
+            </div>
+          )}
+
           {/* Active Filters Display */}
           {visibleActiveFilters.length > 0 && (
             <div className="mb-6 pb-6 border-b border-gray-300 dark:border-gray-600">
@@ -327,6 +391,7 @@ export default function INeedADrillButton({ className }: INeedADrillButtonProps 
                       {formatTagName(category)}: {formatTagValue(value)}
                     </span>
                     <button
+                      type="button"
                       onClick={() => removeFilter(category, value)}
                       className="hover:bg-blue-800 dark:hover:bg-blue-900 rounded-full w-5 h-5 flex items-center justify-center transition-colors"
                       aria-label={`Remove ${category} filter: ${value}`}
@@ -341,27 +406,30 @@ export default function INeedADrillButton({ className }: INeedADrillButtonProps 
 
           {/* Results count */}
           <div className="mb-4 text-center text-gray-700 dark:text-gray-300">
-            {filteredDrills.length} drill{filteredDrills.length !== 1 ? "s" : ""}{" "}
-            {filteredDrills.length === 1 ? "matches" : "match"} your filters
+            {availableDrills.length} drill{availableDrills.length !== 1 ? "s" : ""}{" "}
+            {availableDrills.length === 1 ? "matches" : "match"} your filters
           </div>
         </div>
 
         {/* Non-scrolling footer — action buttons always visible */}
         <div className="px-8 pb-8 flex gap-4 flex-shrink-0">
           <button
+            type="button"
             onClick={getDrill}
             className="flex-1 bg-usa-blue hover:bg-blue-900 dark:bg-blue-600 dark:hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition-colors"
           >
             Get Drill
           </button>
           <button
-            onClick={resetFilters}
+            type="button"
+            onClick={handleResetFilters}
             className="flex-1 bg-usa-red hover:bg-red-700 dark:bg-red-800 dark:hover:bg-red-900 text-white font-bold py-3 px-6 rounded-lg transition-colors"
           >
             Reset Filters
           </button>
           <button
-            onClick={handleCancel}
+            type="button"
+            onClick={handleClose}
             className="flex-1 bg-gray-400 hover:bg-gray-500 dark:bg-gray-600 dark:hover:bg-gray-700 text-white font-bold py-3 px-6 rounded-lg transition-colors"
           >
             Cancel

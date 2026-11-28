@@ -16,6 +16,7 @@ Goalie Gen is built using the following core frameworks and tools:
 - **Word Document Generation (docx)**: Client-side library to assemble `.docx` format documents for development plans and journals.
 - **Color Extraction (colorthief)**: Client-side library used to extract color swatches from uploaded team logo images.
 - **YAML Parsing (js-yaml)**: Reads static YAML content for resource directories and dynamic drill pages.
+- **Accounts, Profiles & Engagement (`@supabase/supabase-js`)**: Optional Supabase integration (Auth, private user profiles, favorite drills, and aggregated 1–5 star drill ratings) that degrades gracefully when environment variables are unset.
 
 ---
 
@@ -45,12 +46,15 @@ Custom configurations allow youth clubs and teams to upload their logo to auto-p
 │   ├── hooks/            # Custom React hooks (e.g. filter/search logic)
 │   ├── types/            # Shared TypeScript type definitions
 │   ├── content/          # Markdown documents for plan and journal templates
+│   ├── context/          # React contexts (Supabase Auth & drill engagement)
 │   ├── data/             # YAML static lists (e.g. resource lists)
 │   └── utils/            # Shared utility modules
 │       └── __tests__/     # Unit tests for utilities
 ├── drills/               # Active goalie drills database (YAML + images)
 ├── drill-spec-example/   # Reference spec for creating new goalie drills
+├── scripts/              # Build, sitemap, CSP, and Supabase drill sync scripts
 ├── static/               # Public static assets (icons, PDF resources)
+├── supabase/             # Supabase CLI config, SQL migrations, seeds, and Edge Functions
 ├── __mocks__/            # Jest mocks for Gatsby, modules, and static assets
 ├── gatsby-config.ts     # Gatsby configuration (plugins, siteMetadata)
 ├── gatsby-browser.tsx   # Browser-side configurations

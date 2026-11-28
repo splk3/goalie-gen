@@ -4,6 +4,7 @@ import { withPrefix, useStaticQuery, graphql } from "gatsby";
 interface SeoProps {
   title?: string;
   description?: string;
+  noIndex?: boolean;
 }
 
 /**
@@ -12,10 +13,12 @@ interface SeoProps {
  * @param {Object} props - Component props
  * @param {string} props.title - Page title (default: "Goalie Gen")
  * @param {string} props.description - Page description
+ * @param {boolean} [props.noIndex] - Whether to instruct search engines not to index this page
  */
 export default function Seo({
   title = "Goalie Gen - Development Plans",
   description = "Generate customized goaltending development plans for youth ice hockey teams and clubs",
+  noIndex = false,
 }: SeoProps) {
   // Get site URL from gatsby-config.ts siteMetadata
   const data = useStaticQuery(graphql`
@@ -39,6 +42,7 @@ export default function Seo({
       <title>{title}</title>
       <meta name="description" content={description} />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
+      {noIndex && <meta name="robots" content="noindex, nofollow" />}
 
       {/* Open Graph / Social Media */}
       <meta property="og:type" content="website" />

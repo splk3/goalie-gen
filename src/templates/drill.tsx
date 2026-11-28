@@ -16,6 +16,10 @@ import { formatDrillTagValue } from "../utils/drillTagLabels";
 import type { DrillData } from "../types/drill";
 import DrillMarkdown from "../components/DrillMarkdown";
 import { cleanupPdfPrint, shouldUseInPagePdfPrint } from "../utils/printSupport";
+import UserStatusControl from "../components/UserStatusControl";
+import DrillFavoriteButton from "../components/DrillFavoriteButton";
+import DrillStarRating from "../components/DrillStarRating";
+import { useAuth } from "../context/AuthContext";
 
 interface DrillPageContext {
   slug: string;
@@ -54,6 +58,7 @@ function DrillVideoEmbed({ url, title }: { url: string; title: string }) {
 
 export default function DrillTemplate({ pageContext }: DrillTemplateProps) {
   const { drillData, drillFolder, slug } = pageContext;
+  const { isConfigured } = useAuth();
 
   const [isPrinting, setIsPrinting] = React.useState(false);
   const [drillsBackUrl, setDrillsBackUrl] = React.useState("/goalie-drills");
@@ -187,7 +192,10 @@ export default function DrillTemplate({ pageContext }: DrillTemplateProps) {
                 <Logo variant="full" format="png" className="w-24 md:w-32 lg:w-48" />
               </Link>
             </div>
-            <DarkModeToggle />
+            <div className="flex items-center gap-2 sm:gap-3">
+              <UserStatusControl />
+              <DarkModeToggle />
+            </div>
           </div>
         </div>
       </header>
@@ -207,6 +215,14 @@ export default function DrillTemplate({ pageContext }: DrillTemplateProps) {
             <BackLinkButton to={drillsBackUrl}>Back to Drills</BackLinkButton>
           </div>
         </div>
+
+        {/* Drill Engagement Controls - Hidden when printing */}
+        {isConfigured && (
+          <div className="mb-4 flex flex-wrap items-center gap-4 print:hidden">
+            <DrillStarRating slug={slug} drillName={drillData.name} mode="interactive" />
+            <DrillFavoriteButton slug={slug} drillName={drillData.name} size="md" />
+          </div>
+        )}
 
         {/* Last Updated Date */}
         <div className="mb-6 print:mb-4">
