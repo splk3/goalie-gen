@@ -7,8 +7,8 @@
 import type { GatsbyConfig } from "gatsby";
 
 // Use environment variable to set site URL based on deployment
-// Default to dev domain if GATSBY_SITE_URL is not set
-const siteUrl = process.env.GATSBY_SITE_URL || "https://dev.goaliegen.com";
+// Default to the production domain if GATSBY_SITE_URL is not set
+const siteUrl = process.env.GATSBY_SITE_URL || "https://goaliegen.com";
 
 const config: GatsbyConfig = {
   siteMetadata: {
