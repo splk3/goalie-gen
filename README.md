@@ -61,7 +61,6 @@ For detailed guides on setup, directories, schemas, and layouts, see the documen
 - `npm run build` - Compile a production-ready static build
 - `npm run serve` - Serve the production build locally at `http://localhost:9000`
 - `npm run clean` - Clear Gatsby cache and public folders
-- `npm run deploy` - Build and deploy to GitHub Pages
 - `npm test` - Run unit tests with Jest
 - `npm run verify-drills` - Run PDF pagination verification checks
 
