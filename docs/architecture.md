@@ -80,8 +80,8 @@ Configured via `.github/dependabot.yml` to automatically track and update:
 
 ### Environment Variables
 
-Environment variables configure development and production target URLs:
+Environment variables configure the canonical site URL for development and production builds:
 
-- `.env.development`: sets `GATSBY_SITE_URL=https://dev.goaliegen.com`
+- `.env.development`: sets `GATSBY_SITE_URL=https://goaliegen.com`
 - `.env.production`: sets `GATSBY_SITE_URL=https://goaliegen.com`
 - `.env.example`: template for environment configuration variables
