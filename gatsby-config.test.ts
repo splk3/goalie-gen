@@ -14,8 +14,9 @@ describe("Gatsby site URL", () => {
     delete process.env.GATSBY_SITE_URL;
 
     jest.isolateModules(() => {
-      const config = require("./gatsby-config").default;
-      expect(config.siteMetadata.siteUrl).toBe("https://goaliegen.com");
+      const config =
+        jest.requireActual<typeof import("./gatsby-config")>("./gatsby-config").default;
+      expect(config.siteMetadata?.siteUrl).toBe("https://goaliegen.com");
     });
   });
 });
