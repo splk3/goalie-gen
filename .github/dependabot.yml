@@ -2,6 +2,10 @@ updates:
   - cooldown:
       default-days: 7
     directory: /
+    ignore:
+      - dependency-name: "@babel/core"
+        versions:
+          - "8.x"
     groups:
       react-family:
         patterns:
