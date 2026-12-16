@@ -39,7 +39,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.29.17",
-    "@babel/preset-typescript": "^8.1.5",
+    "@babel/preset-typescript": "^7.29.7",
     "@tailwindcss/postcss": "^4.3.3",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/jest-dom": "^8.0.0",
