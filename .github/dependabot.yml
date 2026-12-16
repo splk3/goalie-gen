@@ -6,6 +6,9 @@ updates:
       - dependency-name: "@babel/core"
         versions:
           - "8.x"
+      - dependency-name: "@babel/preset-typescript"
+        versions:
+          - "8.x"
     groups:
       react-family:
         patterns:
